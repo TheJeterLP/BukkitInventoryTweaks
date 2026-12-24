@@ -4,11 +4,13 @@ import de.thejeterlp.BukkitInventoryTweaks.BukkitInventoryTweaks;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
 public class Utils {
+
+    private static final int STORAGE_SIZE = 36;
+    private static final int OFF_HAND_SLOT = 40;
 
     public static void debug(String msg) {
         if (Config.DEBUG.getBoolean()) {
@@ -56,27 +58,28 @@ public class Utils {
 
         //Ensure that we dropped everything of that itemstack
         if (consumed == null || consumed.getType() == Material.AIR) {
-            ItemStack target = Utils.getMatchingItemIfExisting(item, inv);
-            if (target == null) {
+            final int handSlot = mainHand ? inv.getHeldItemSlot() : OFF_HAND_SLOT;
+            final int sourceSlot = findReplacementSlot(item, inv, handSlot);
+            if (sourceSlot == -1) {
                 Utils.debug("No matching item found in Inventory.");
                 return;
             }
 
-            Utils.debug("Setting targetslot to AIR!");
-            inv.setItem(inv.first(target), new ItemStack(Material.AIR));
+            final ItemStack expected = inv.getItem(sourceSlot).clone();
 
-            final boolean hand = mainHand;
-
+            // The replacement stays in its slot until it is really moved, so it can't get lost in the meantime.
             BukkitInventoryTweaks.getInstance().getServer().getScheduler().scheduleSyncDelayedTask(BukkitInventoryTweaks.getInstance(), new Runnable() {
                 @Override
                 public void run() {
-                    if (hand) {
-                        Utils.debug("Matching Item found! Replacing mainHand with " + target);
-                        inv.setItemInMainHand(target);
-                    } else {
-                        Utils.debug("Matching Item found! Replacing offHand with " + target);
-                        inv.setItemInOffHand(target);
+                    ItemStack replacement = inv.getItem(sourceSlot);
+                    if (!p.isOnline() || !isEmpty(inv.getItem(handSlot)) || !expected.isSimilar(replacement)) {
+                        Utils.debug("Inventory has changed in the meantime! Doing nothing...");
+                        return;
                     }
+
+                    Utils.debug("Matching Item found! Moving " + replacement + " from slot " + sourceSlot + " to slot " + handSlot);
+                    inv.setItem(sourceSlot, null);
+                    inv.setItem(handSlot, replacement);
                     Utils.playSound(p);
                 }
 
@@ -84,48 +87,46 @@ public class Utils {
         }
     }
 
-    public static ItemStack getMatchingItemIfExisting(ItemStack target, Inventory inv) {
+    private static boolean isEmpty(ItemStack stack) {
+        return stack == null || stack.getType() == Material.AIR;
+    }
+
+    /**
+     * Searches hotbar and main inventory, but neither armor nor off hand.
+     *
+     * @return the slot of the replacement or -1 if there is none
+     */
+    private static int findReplacementSlot(ItemStack target, PlayerInventory inv, int handSlot) {
         Material m = target.getType();
 
-        //First check if exact same item is existing in INV
-        if (inv.contains(m, 1)) {
-            for (ItemStack stack : inv.getContents()) {
-                if (stack == null || stack.getType() != m) continue;
-                //Ensure stack is the same material as the broken item here
-                return stack;
+        //First check if the same material is existing in INV
+        for (int slot = 0; slot < STORAGE_SIZE; slot++) {
+            ItemStack stack = inv.getItem(slot);
+            if (slot != handSlot && !isEmpty(stack) && stack.getType() == m) {
+                return slot;
             }
         }
 
         //Now check if similar item is existing
         if (!Config.REPLACE_ITEMS_EXACT.getBoolean()) {
-            //Exact matches are disabled, we can also switch other items.
-
-            for (ItemStack stack : inv.getContents()) {
-                if (stack == null || stack.getType() == Material.AIR) continue;
-                Material sMat = stack.getType();
-                if (ItemGroups.isFood(m) && ItemGroups.isFood(sMat)) {
-                    return stack;
-                } else if (ItemGroups.isSword(m) && ItemGroups.isSword(sMat)) {
-                    return stack;
-                } else if (ItemGroups.isPickaxe(m) && ItemGroups.isPickaxe(sMat)) {
-                    return stack;
-                } else if (ItemGroups.isShovel(m) && ItemGroups.isShovel(sMat)) {
-                    return stack;
-                } else if (ItemGroups.isAxe(m) && ItemGroups.isAxe(sMat)) {
-                    return stack;
-                } else if (ItemGroups.isHoe(m) && ItemGroups.isHoe(sMat)) {
-                    return stack;
-                } else {
-                    continue;
+            for (int slot = 0; slot < STORAGE_SIZE; slot++) {
+                ItemStack stack = inv.getItem(slot);
+                if (slot != handSlot && !isEmpty(stack) && isSameGroup(m, stack.getType())) {
+                    return slot;
                 }
-
             }
-
-
         }
 
+        return -1;
+    }
 
-        return null;
+    private static boolean isSameGroup(Material a, Material b) {
+        return (ItemGroups.isFood(a) && ItemGroups.isFood(b))
+                || (ItemGroups.isSword(a) && ItemGroups.isSword(b))
+                || (ItemGroups.isPickaxe(a) && ItemGroups.isPickaxe(b))
+                || (ItemGroups.isShovel(a) && ItemGroups.isShovel(b))
+                || (ItemGroups.isAxe(a) && ItemGroups.isAxe(b))
+                || (ItemGroups.isHoe(a) && ItemGroups.isHoe(b));
     }
 
     public static void playSound(Player p) {
