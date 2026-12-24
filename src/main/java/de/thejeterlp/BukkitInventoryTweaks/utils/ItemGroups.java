@@ -21,7 +21,7 @@ public class ItemGroups {
         FOOD = new ArrayList<>();
 
         for (String s : Config.SWORD_LIST.getStringList()) {
-            Material mat = Material.valueOf(s);
+            Material mat = Material.matchMaterial(s);
             if (mat == null) {
                 BukkitInventoryTweaks.getInstance().getLogger().severe(s + " is not a valid Material! Skipping...");
                 continue;
@@ -33,7 +33,7 @@ public class ItemGroups {
         }
 
         for (String s : Config.PICKAXE_LIST.getStringList()) {
-            Material mat = Material.valueOf(s);
+            Material mat = Material.matchMaterial(s);
             if (mat == null) {
                 BukkitInventoryTweaks.getInstance().getLogger().severe(s + " is not a valid Material! Skipping...");
                 continue;
@@ -45,7 +45,7 @@ public class ItemGroups {
         }
 
         for (String s : Config.SHOVEL_LIST.getStringList()) {
-            Material mat = Material.valueOf(s);
+            Material mat = Material.matchMaterial(s);
             if (mat == null) {
                 BukkitInventoryTweaks.getInstance().getLogger().severe(s + " is not a valid Material! Skipping...");
                 continue;
@@ -57,7 +57,7 @@ public class ItemGroups {
         }
 
         for (String s : Config.AXE_LIST.getStringList()) {
-            Material mat = Material.valueOf(s);
+            Material mat = Material.matchMaterial(s);
             if (mat == null) {
                 BukkitInventoryTweaks.getInstance().getLogger().severe(s + " is not a valid Material! Skipping...");
                 continue;
@@ -69,7 +69,7 @@ public class ItemGroups {
         }
 
         for (String s : Config.HOE_LIST.getStringList()) {
-            Material mat = Material.valueOf(s);
+            Material mat = Material.matchMaterial(s);
             if (mat == null) {
                 BukkitInventoryTweaks.getInstance().getLogger().severe(s + " is not a valid Material! Skipping...");
                 continue;
@@ -81,7 +81,7 @@ public class ItemGroups {
         }
 
         for (String s : Config.FOOD_LIST.getStringList()) {
-            Material mat = Material.valueOf(s);
+            Material mat = Material.matchMaterial(s);
             if (mat == null) {
                 BukkitInventoryTweaks.getInstance().getLogger().severe(s + " is not a valid Material! Skipping...");
                 continue;
