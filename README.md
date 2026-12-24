@@ -10,9 +10,7 @@ Features:
 - Replacing Tools and Weapons after you broke them
 - Replacing dropped items
 - No need for the exact same Items when replacing
-
-Future Features:
-- Sorting your Inventory by one mouseclick
+- Sorting your Inventory by right clicking outside of it (permission: `bit.sortinventory`)
 
 
 Links:
